@@ -11,7 +11,7 @@ import { usePreferencesStore } from "@/stores/preferences"
 export const useFilterStore = defineStore('filter', {
 	state: () => ({
       facets: [],
-      updatingFacets: false,
+      pendingUpdates: [],
       getPresearchFacets: false,
       closed: false,
    }),
@@ -31,6 +31,12 @@ export const useFilterStore = defineStore('filter', {
             })
             let outStr = JSON.stringify(outObj)
             return outStr
+         }
+      },
+
+      isUpdating: (state)  => {
+         return (poolID) => {
+            return state.pendingUpdates.includes(poolID)
          }
       },
 
@@ -98,7 +104,7 @@ export const useFilterStore = defineStore('filter', {
       },
 
       preSearchFilterApplied: state => {
-         if ( state.updatingFacets) return false
+         if ( state.pendingUpdates.length > 0) return false
 
          let found = false
          let psf = state.facets.find( pf => pf.pool == "presearch")
@@ -117,7 +123,7 @@ export const useFilterStore = defineStore('filter', {
       },
 
       preSearchFilters: state => {
-         if ( state.updatingFacets) return []
+         if ( state.pendingUpdates.includes("presearch") ) return []
          let psf = state.facets.find( pf => pf.pool == "presearch")
          if (psf) {
             return psf.facets
@@ -456,7 +462,7 @@ export const useFilterStore = defineStore('filter', {
             this.facets.splice(0, this.facets.length)
          }
          this.setUpdatingPresearchFacets = false
-         this.updatingFacets = false
+         this.pendingUpdates = []
       },
 
       restoreFromURL( filterStr, pool ) {
@@ -557,11 +563,13 @@ export const useFilterStore = defineStore('filter', {
          if ( resultsIdx == -1) {
             return
          }
-         if (this.updatingFacets) {
+
+         let pool = resultStore.results[resultsIdx].pool
+         if (this.pendingUpdates.includes(pool.id)) {
+            console.log(`pool ${pool.id} has a facet request in progress, do not re-request`)
             return
          }
 
-         let pool = resultStore.results[resultsIdx].pool
          let filters = this.poolFilter(pool.id)
          let filterObj = {pool_id: pool.id, facets: filters}
          if (paramsChanged == false) {
@@ -629,8 +637,9 @@ export const useFilterStore = defineStore('filter', {
             filter_join: facetMode
          }
 
+         console.log(`request facets for ${pool.id}`)
          let tgtURL = pool.url+"/api/search/facets"
-         this.updatingFacets = true
+         this.pendingUpdates.push(pool.id)
          let startTime = new Date()
          axios.post(tgtURL, req).then((response) => {
             let endTime = new Date();
@@ -641,13 +650,15 @@ export const useFilterStore = defineStore('filter', {
                facets = []
             }
             this.setPoolFacets({pool: pool.id, facets: facets})
-            this.updatingFacets = false
+            
          }).catch((error) => {
             if (error.response && error.response.status == 501) {
                this.setPoolFacets({pool: pool.id, facets: false})
             }
-            this.updatingFacets = false
-          })
+         }).finally( () => {
+            console.log(`${pool.id} facets request done. remove it from pending`)
+            this.pendingUpdates = this.pendingUpdates.filter( p => p != pool.id )
+         })
       }
    }
 })

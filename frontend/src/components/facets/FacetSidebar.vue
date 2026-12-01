@@ -40,7 +40,7 @@
 
       <div class="body">
          <AppliedFilters v-if="appliedFiltersCount > 0 && showGlobalFilterControls == false" />
-         <div v-if="filterStore.updatingFacets || (facetsLoaded == false && resultStore.searching)" class="dimmer">
+         <div v-if="filterStore.isUpdating(currPoolID) || (facetsLoaded == false && resultStore.searching)" class="dimmer">
             <div class="working">
                Loading filters...
                <div class="spinner-animation">
@@ -264,7 +264,7 @@ const facets = computed(()=>{
    return filterStore.poolFacets(resultStore.selectedResults.pool.id).filter( f=> f.hidden !== true)
 })
 const filtersUnavailable = computed(() => {
-   return (facets.value.length == 0 || resultStore.selectedResults.total==0) && filterStore.updatingFacets == false && resultStore.searching == false
+   return (facets.value.length == 0 || resultStore.selectedResults.total==0) && filterStore.isUpdating(currPoolID.value) == false && resultStore.searching == false
 })
 const hasFacets = computed(()=>{
    return poolStore.facetSupport(resultStore.selectedResults.pool.id)
