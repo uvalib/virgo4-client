@@ -1,0 +1,39 @@
+# Virgo — search.lib.virginia.edu
+#
+# Catalog item pages (/sources/<pool>/items/<id>) are meant to be indexed.
+# Search results are not: the URL space is effectively infinite and every
+# results page fans out to several backend search services.
+#
+# NOTE: /config, /authorize, /version, /api/ and the JS/CSS bundles must stay
+# crawlable. Search engines fetch them to render item pages; blocking them
+# here would leave indexed pages empty.
+
+# Baidu sends millions of rendered page loads a day, mostly against search
+# results and article records guests cannot see, for little discovery value.
+User-agent: Baiduspider
+User-agent: Baiduspider-render
+Disallow: /
+
+User-agent: *
+# Search results, saved searches, and query variants of the home page
+Disallow: /search
+Disallow: /?
+# Article (EBSCO) records show nothing to signed-out visitors
+Disallow: /sources/articles/
+# Signed-in and personal pages
+Disallow: /account
+Disallow: /admin
+Disallow: /bookmarks
+Disallow: /checkouts
+Disallow: /codes
+Disallow: /course-reserves-request
+Disallow: /digital-deliveries
+Disallow: /feedback
+Disallow: /newversion
+Disallow: /preferences
+Disallow: /register
+Disallow: /requests
+Disallow: /searches
+Disallow: /signedout
+Disallow: /signin
+Disallow: /authenticate/
