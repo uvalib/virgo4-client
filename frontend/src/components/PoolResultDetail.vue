@@ -64,7 +64,7 @@
             </div>
          </div>
       </div>
-      <span role="toolbar"  v-if="selectedResults.hits.length > 0">
+      <span role="toolbar"  v-if="selectedResults.hits.length > 0" class="post-results">
          <div v-if="user.isSignedIn == false" class="reminder">
             <div>Results from {{ poolExclusionString }} are turned off for guest users.</div>
             <div><VirgoButton link @click="signInClicked" label="Sign in to see all results"/></div>
@@ -163,15 +163,15 @@ const poolExclusionString = computed( () => {
    // is later diabled at a system level in the sources table (or it fails identify), it will no longer
    // be in the poolStore and the detals lookup will fail. Must handle this case
    preferences.searchExclusions.forEach( (s, idx) => {
-      if (idx > 0 ) {
-         if ( idx == preferences.searchExclusions.length -1) {
-            msg += " and "
-         } else {
-            msg += ", "
-         }
-      }
       let detail = poolStore.poolDetails( s )
       if ( detail != null && detail.name  ) {
+         if (idx > 0 ) {
+            if ( idx == preferences.searchExclusions.length -1) {
+               msg += " and "
+            } else {
+               msg += ", "
+            }
+         }
          msg += detail.name
       }
    })
@@ -298,12 +298,20 @@ async function loadMoreResults() {
    }
 }
 
-.reminder {
-   background: white;
-   border: 1px solid $uva-grey-100;
-   padding: 15px;
-   margin: 20px 0;
-}  
+.post-results {
+   display: flex;
+   flex-direction: column;
+   align-items: center;
+   gap: 20px;
+   padding: 20px 0;
+   .reminder {
+      background: white;
+      border: 1px solid $uva-grey-100;
+      padding: 15px;
+      margin: 0;
+      width:100%;
+   }  
+}
 .pool-results {
    border: 0;
    position: relative;
@@ -364,10 +372,10 @@ div.pool-header {
 .image.hits-content {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
-  grid-gap: 2rem;
+  grid-gap: 1.5rem;
   list-style: none;
-  margin: 0 0 20px 0;
-  padding: 0;
+  margin: 0;
+  padding: 20px 20px 20px 0;
   height: 100%;
   .image.hit-wrapper {
       box-shadow: none;

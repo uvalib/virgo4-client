@@ -12,7 +12,6 @@ export const usePreferencesStore = defineStore('preferences', {
       filters: {},            // key is poolID, value [{id, sortType, sortOrder, excluded, sequence}]
       facetMode: "OR",        // boolean operation for combining facet values. OR was the original mode, so set it as default
       orFilterMode: "ALL",    // apply values for one filter at a time (SINGLE) of any (ALL)
-      sort: {},               // default sort order for each pool; ket is poolID, value is sort order (ex: SortRelevance_desc)
       collapseGroups: false,
       // collapseDetails: false,
       expandDetails: false,
@@ -36,11 +35,6 @@ export const usePreferencesStore = defineStore('preferences', {
       isPoolExcluded: state => {
          return (poolID) => {
            return state.searchExclusions.includes(poolID)
-         }
-      },
-      poolSort:  state => {
-         return (poolID) => {
-            return state.sort[poolID]
          }
       },
       filterSort: state => {
@@ -136,7 +130,6 @@ export const usePreferencesStore = defineStore('preferences', {
          }
          this.facetMode = prefsObj.facetMode || "OR"
          this.orFilterMode = prefsObj.orFilterMode || "ALL"
-         this.sort =  prefsObj.sort || {}
 
          this.aiDebug = prefsObj.aiDebug || false
          this.aiFeatures = prefsObj.aiFeatures || []
@@ -180,10 +173,6 @@ export const usePreferencesStore = defineStore('preferences', {
          } else {
             this.searchExclusions.push(poolID)
          }
-         await this.save()
-      },
-      async setPoolSort( poolID, sortStr ) {
-         this.sort[poolID] = sortStr
          await this.save()
       },
       async setFilterSequence( poolID, sequencedFilters ) {
@@ -321,7 +310,6 @@ export const usePreferencesStore = defineStore('preferences', {
             filters: this.filters,
             facetMode: this.facetMode,
             orFilterMode: this.orFilterMode,
-            sort: this.sort,
             aiDebug: this.aiDebug,
             aiFeatures: this.aiFeatures,
             aiModel: this.aiModel,
