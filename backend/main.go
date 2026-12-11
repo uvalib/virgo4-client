@@ -3,16 +3,14 @@ package main
 import (
 	"fmt"
 	"log"
-	"strings"
 
 	"github.com/gin-contrib/cors"
 	"github.com/gin-gonic/contrib/static"
 	"github.com/gin-gonic/gin"
-	ginprometheus "github.com/zsais/go-gin-prometheus"
 )
 
 // Version of the service
-const version = "2.14.3"
+const version = "2.15.0"
 
 /**
  * MAIN
@@ -34,37 +32,6 @@ func main() {
 	gin.DisableConsoleColor()
 	router := gin.Default()
 	router.Use(cors.Default())
-	p := ginprometheus.NewPrometheus("gin")
-	backendRoutes := []string{"/version", "/healthcheck", "/config", "/authorize", "/signout", "/api", "/authenticate"}
-	p.ReqCntURLLabelMappingFn = func(c *gin.Context) string {
-		url := c.Request.URL.Path
-		backEndRoute := false
-		for _, tgt := range backendRoutes {
-			if strings.Index(url, tgt) == 0 {
-				backEndRoute = true
-				break
-			}
-		}
-		if backEndRoute == false {
-			return ":vue"
-		}
-		for _, p := range c.Params {
-			if p.Key == "token" {
-				url = strings.Replace(url, p.Value, ":token", 1)
-			}
-			if p.Key == "id" {
-				url = strings.Replace(url, p.Value, ":id", 1)
-			}
-			if p.Key == "uid" {
-				url = strings.Replace(url, p.Value, ":uid", 1)
-			}
-			if p.Key == "holdid" {
-				url = strings.Replace(url, p.Value, ":holdid", 1)
-			}
-		}
-		return url
-	}
-	p.Use(router)
 
 	router.GET("/version", svc.GetVersion)
 	router.GET("/healthcheck", svc.HealthCheck)
