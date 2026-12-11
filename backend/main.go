@@ -160,6 +160,8 @@ func main() {
 	{
 		auth.GET("/netbadge", svc.NetbadgeAuthentication)
 		auth.POST("/public", svc.PublicAuthentication)
+		// server-to-server only: trusted callers present the exchange key (see exchange.go)
+		auth.POST("/exchange", svc.TokenExchange)
 	}
 	api.POST("/reauth/:uid", svc.refreshAuthentication)
 	api.POST("/signout", svc.signOut)

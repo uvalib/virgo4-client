@@ -21,7 +21,7 @@ set_required_env() {
            V4_HSL_ILLIAD_URL V4_SHELF_BROWSE V4_SUGGESTIONS; do
     export "$v=value-of-$v"
   done
-  unset V4_SMPT_USER V4_SMPT_PASS V4_ALERTS_URL
+  unset V4_SMPT_USER V4_SMPT_PASS V4_ALERTS_URL V4_EXCHANGE_KEY
 }
 
 fail() { echo "FAIL: $*" >&2; exit 1; }
@@ -31,6 +31,7 @@ starts_without_V4_ALERTS_URL() {
   local args; args="$(run_entry)"
   ! grep -qx -- "-alertsurl" <<<"$args" || fail "-alertsurl passed although V4_ALERTS_URL is unset"
   ! grep -q -- "^-fb" <<<"$args" || fail "Firebase flags must be gone"
+  ! grep -qx -- "-exchangekey" <<<"$args" || fail "-exchangekey passed although V4_EXCHANGE_KEY is unset"
   # every flag must be followed by a value, never by another flag
   local prev=""
   while IFS= read -r a; do
@@ -48,5 +49,14 @@ passes_V4_ALERTS_URL_when_set() {
     || fail "-alertsurl https://alerts.test/ not passed: $(tr '\n' ' ' <<<"$args")"
 }
 
+passes_V4_EXCHANGE_KEY_when_set() {
+  set_required_env
+  export V4_EXCHANGE_KEY="key-of-at-least-thirty-two-characters"
+  local args; args="$(run_entry)"
+  grep -A1 -x -- "-exchangekey" <<<"$args" | tail -1 | grep -qx "key-of-at-least-thirty-two-characters" \
+    || fail "-exchangekey not passed: $(tr '\n' ' ' <<<"$args")"
+}
+
 starts_without_V4_ALERTS_URL && echo "ok - starts without V4_ALERTS_URL"
 passes_V4_ALERTS_URL_when_set && echo "ok - passes V4_ALERTS_URL when set"
+passes_V4_EXCHANGE_KEY_when_set && echo "ok - passes V4_EXCHANGE_KEY when set"

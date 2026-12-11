@@ -21,6 +21,12 @@ if [ -n "${V4_ALERTS_URL}" ]; then
    ALERTS_URL_OPT="-alertsurl ${V4_ALERTS_URL}"
 fi
 
+# token exchange key (optional; /authenticate/exchange is off without it)
+EXCHANGE_KEY_OPT=""
+if [ -n "${V4_EXCHANGE_KEY}" ]; then
+   EXCHANGE_KEY_OPT="-exchangekey ${V4_EXCHANGE_KEY}"
+fi
+
 # run application
 
 cd bin; ./v4srv \
@@ -47,7 +53,8 @@ cd bin; ./v4srv \
    -suggestions ${V4_SUGGESTIONS} \
    ${SMTP_USER_OPT} \
    ${SMTP_PASS_OPT} \
-   ${ALERTS_URL_OPT}
+   ${ALERTS_URL_OPT} \
+   ${EXCHANGE_KEY_OPT}
 
 # return the status
 exit $?

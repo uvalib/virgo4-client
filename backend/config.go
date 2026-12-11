@@ -51,6 +51,7 @@ type ServiceConfig struct {
 	ILSAPI         string
 	CatalogPoolURL string
 	JWTKey         string
+	ExchangeKey    string
 	Dev            DevConfig
 	DB             DBConfig
 	SMTP           SMTPConfig
@@ -69,6 +70,7 @@ func LoadConfig() *ServiceConfig {
 	flag.StringVar(&cfg.SearchAPI, "search", "", "Search API URL")
 	flag.StringVar(&cfg.SuggestionsAPI, "suggestions", "", "Suggestions API URL")
 	flag.StringVar(&cfg.JWTKey, "jwtkey", "", "JWT signature key")
+	flag.StringVar(&cfg.ExchangeKey, "exchangekey", "", "Shared key for trusted callers of /authenticate/exchange (empty turns the endpoint off)")
 	flag.StringVar(&cfg.FeedbackEmail, "feedbackemail", "", "Email recipient for feedback")
 	flag.StringVar(&cfg.ILSAPI, "ils", "https://ils-connector.lib.virginia.edu", "ILS Connector API URL")
 	flag.StringVar(&cfg.CatalogPoolURL, "catalogPoolURL", "https://pool-solr-ws-uva-library-dev.internal.lib.virginia.edu/api/search", "Catalog Pool API URL")
@@ -145,6 +147,13 @@ func LoadConfig() *ServiceConfig {
 	}
 	if cfg.JWTKey == "" {
 		log.Fatal("jwtkey param is required")
+	}
+	if cfg.ExchangeKey == "" {
+		log.Printf("Token exchange is off (no exchangekey)")
+	} else if len(cfg.ExchangeKey) < minExchangeKeyLen {
+		log.Fatalf("exchangekey must be at least %d characters", minExchangeKeyLen)
+	} else {
+		log.Printf("Token exchange is on")
 	}
 
 	if cfg.AlertsURL == "" {

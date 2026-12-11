@@ -36,6 +36,7 @@ type ServiceContext struct {
 	ILSAPI          string
 	CatalogPoolURL  string
 	JWTKey          string
+	ExchangeKey     string
 	Dev             DevConfig
 	AlertsURL       string
 	GDB             *gorm.DB
@@ -64,6 +65,7 @@ func InitService(version string, cfg *ServiceConfig) (*ServiceContext, error) {
 		CollectionsURL: cfg.CollectionsURL,
 		ShelfBrowseURL: cfg.ShelfBrowseURL,
 		JWTKey:         cfg.JWTKey,
+		ExchangeKey:    cfg.ExchangeKey,
 		FeedbackEmail:  cfg.FeedbackEmail,
 		ILSAPI:         cfg.ILSAPI,
 		CatalogPoolURL: cfg.CatalogPoolURL,
