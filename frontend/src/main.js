@@ -1,6 +1,14 @@
 import { createApp, markRaw, nextTick } from 'vue'
 import App from './App.vue'
-import router from './router'
+import router, { reloadForNewVersion } from './router'
+
+// Vite emits this when a dynamic import's preloaded dependencies (JS or CSS) fail to load,
+// typically because a new release replaced them. Reload to pick up the new build.
+window.addEventListener('vite:preloadError', (event) => {
+   if (reloadForNewVersion()) {
+      event.preventDefault()
+   }
+})
 import { plugin, defaultConfig } from '@formkit/vue'
 import formatDatePlugin from './plugins/formatdate'
 import formatNumPlugin from './plugins/formatnum'

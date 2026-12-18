@@ -179,6 +179,37 @@ const router = createRouter({
    },
 })
 
+// After a release, a tab that was opened before the deploy still references the old build's
+// lazy-loaded chunks, which no longer exist on the server. Loading one fails with an error like
+// "Failed to fetch dynamically imported module". Recover by doing a full page load of the target
+// route, which pulls the new index.html and the new chunks.
+const ChunkReloadKey = "v4ChunkReload"
+
+export function isChunkLoadError(err) {
+   const msg = err?.message || ""
+   return /Failed to fetch dynamically imported module|error loading dynamically imported module|Importing a module script failed|Unable to preload CSS|is not a valid JavaScript MIME type|Expected a JavaScript.*module/i.test(msg)
+}
+
+// Force a full reload to targetURL; only once per 10 seconds so a genuinely broken deploy
+// can't cause an endless reload loop.
+export function reloadForNewVersion(targetURL) {
+   const last = parseInt(sessionStorage.getItem(ChunkReloadKey) || "0", 10)
+   if (Date.now() - last < 10000) {
+      console.error("Chunk load failed again right after a reload; not reloading")
+      return false
+   }
+   sessionStorage.setItem(ChunkReloadKey, `${Date.now()}`)
+   window.location.assign(targetURL || window.location.href)
+   return true
+}
+
+router.onError((err, to) => {
+   if (isChunkLoadError(err)) {
+      console.warn("Unable to load page code; reloading to pick up the new Virgo version")
+      reloadForNewVersion(to?.fullPath)
+   }
+})
+
 router.afterEach((to, from) => {
    const systemStore  = useSystemStore()
 

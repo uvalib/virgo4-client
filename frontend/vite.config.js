@@ -4,8 +4,6 @@ import { fileURLToPath, URL } from 'url'
 import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
 
-const hash = Math.floor(Math.random() * 90000) + 10000
-
 // https://vitejs.dev/config/
 export default defineConfig({
    define: {
@@ -18,15 +16,9 @@ export default defineConfig({
          '@': fileURLToPath(new URL('./src', import.meta.url))
       }
    },
-   build: {
-    rollupOptions: {
-      output: {
-        entryFileNames: `[name]` + hash + `.js`,
-        chunkFileNames: `[name]` + hash + `.js`,
-        assetFileNames: `[name]` + hash + `.[ext]`
-      }
-    }
-   },
+   // Use Vite's default build file naming: assets/[name]-[hash].ext, where the hash is derived
+   // from file content. Changed files get new names (cache busting); unchanged files keep their
+   // names across releases, so tabs left open from an older release break less often.
    server: { // this is used in dev mode only
       proxy: {
          '/api': {

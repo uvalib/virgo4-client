@@ -3,6 +3,9 @@ package main
 import (
 	"fmt"
 	"log"
+	"net/http"
+	"path"
+	"strings"
 
 	"github.com/gin-contrib/cors"
 	"github.com/gin-gonic/contrib/static"
@@ -138,6 +141,12 @@ func main() {
 		c.File("./public/index.html")
 	})
 
+	// Build output in /assets has a content hash in its name, so it never changes and can be cached forever.
+	router.Use(func(c *gin.Context) {
+		if strings.HasPrefix(c.Request.URL.Path, "/assets/") {
+			c.Header("Cache-Control", "public, max-age=31536000, immutable")
+		}
+	})
 	// Note: in dev mode, this is never actually used. The front end is served
 	// by yarn and it proxies all requests to the API to the routes above
 	router.Use(static.Serve("/", static.LocalFile("./public", true)))
@@ -146,6 +155,13 @@ func main() {
 	// based on no-history config setup info here:
 	//    https://router.vuejs.org/guide/essentials/history-mode.html#example-server-configurations
 	router.NoRoute(func(c *gin.Context) {
+		// A missing build file (usually requested by a tab still running a previous release) must
+		// be a real 404. Returning index.html here would hand HTML to the browser as JavaScript.
+		if isStaticAssetRequest(c.Request.URL.Path) {
+			c.Header("Cache-Control", "no-store")
+			c.String(http.StatusNotFound, "not found")
+			return
+		}
 		c.Header("Cache-Control", "no-cache")
 		c.File("./public/index.html")
 	})
@@ -154,4 +170,22 @@ func main() {
 	log.Printf("Start service v%s on port %s", version, portStr)
 	// pprof.Register(router)
 	log.Fatal(router.Run(portStr))
+}
+
+// isStaticAssetRequest reports whether the request is for a build file (js, css, etc) rather than
+// a client-side route that should be answered with index.html
+func isStaticAssetRequest(urlPath string) bool {
+	if strings.HasPrefix(urlPath, "/assets/") {
+		return true
+	}
+	// older builds wrote their files to the site root (/index12345.js). Only check extensions
+	// there so client routes with IDs that contain dots are unaffected.
+	if strings.Count(urlPath, "/") > 1 {
+		return false
+	}
+	switch strings.ToLower(path.Ext(urlPath)) {
+	case ".js", ".mjs", ".css", ".map", ".woff", ".woff2", ".ttf", ".eot", ".svg", ".png", ".jpg", ".jpeg", ".gif", ".ico", ".webp":
+		return true
+	}
+	return false
 }
