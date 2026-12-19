@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log"
 	"net/http"
+	"sort"
 	"strings"
 	"time"
 
@@ -33,14 +34,13 @@ func (svc *ServiceContext) authorizeGuest(c *gin.Context) {
 // window.location.href = "/authenticate/netbadge" to force it through
 // NetBadge authentication.
 func (svc *ServiceContext) NetbadgeAuthentication(c *gin.Context) {
-	log.Printf("Checking authentication headers...")
-	log.Printf("Dump all request headers ==================================")
-	for name, values := range c.Request.Header {
-		for _, value := range values {
-			log.Printf("%s=%s\n", name, value)
-		}
+	// header names only: the values include cookies, the NetBadge attributes and any bearer token
+	headerNames := make([]string, 0, len(c.Request.Header))
+	for name := range c.Request.Header {
+		headerNames = append(headerNames, name)
 	}
-	log.Printf("END header dump ===========================================")
+	sort.Strings(headerNames)
+	log.Printf("Checking authentication headers: %s", strings.Join(headerNames, ", "))
 
 	computingID := c.GetHeader("remote_user")
 	if svc.Dev.AuthUser != "" {
@@ -223,7 +223,7 @@ func (svc *ServiceContext) refreshAuthentication(c *gin.Context) {
 
 	refreshed, err := v4jwt.Refresh(tokenStr, 30*time.Minute, svc.JWTKey)
 	if err != nil {
-		log.Printf("ERROR: Unable to refresh JWT %s: %s", tokenStr, err.Error())
+		log.Printf("ERROR: Unable to refresh JWT for %s: %s", uid, err.Error())
 		c.String(http.StatusUnauthorized, "unauthorized request")
 		return
 	}
@@ -385,7 +385,8 @@ func (svc *ServiceContext) generateJWT(v4User *User, authMethod v4jwt.AuthEnum, 
 		v4Claims.UseSIS = (ilsUser.IsUndergraduate() || ilsUser.IsGraduate() || ilsUser.IsAlumni())
 	}
 
-	log.Printf("User %s claims %+v", v4User.Virgo4ID, v4Claims)
+	// not the whole claims: they include the Sirsi barcode
+	log.Printf("User %s claims: role %s, auth %s", v4User.Virgo4ID, v4Claims.Role, v4Claims.AuthMethod)
 
 	signedStr, err := v4jwt.Mint(v4Claims, 30*time.Minute, svc.JWTKey)
 	if err != nil {

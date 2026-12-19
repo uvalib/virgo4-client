@@ -77,14 +77,14 @@ func (svc *ServiceContext) AuthMiddleware(c *gin.Context) {
 		return
 	}
 
-	log.Printf("Validating JWT auth token [%s]...", tokenStr)
+	log.Printf("Validating JWT auth token...")
 	v4Claims, jwtErr := v4jwt.Validate(tokenStr, svc.JWTKey)
 	if jwtErr != nil {
 		if errors.Is(err, &v4jwt.VersionError{}) {
-			log.Printf("INFO: jwt version for %s mismatch: %s", tokenStr, jwtErr.Error())
+			log.Printf("INFO: jwt version mismatch: %s", jwtErr.Error())
 			c.AbortWithStatus(http.StatusNotAcceptable)
 		} else {
-			log.Printf("INFO: signature for %s is invalid: %s", tokenStr, jwtErr.Error())
+			log.Printf("INFO: jwt signature is invalid: %s", jwtErr.Error())
 			c.AbortWithStatus(http.StatusUnauthorized)
 		}
 		return
@@ -94,7 +94,7 @@ func (svc *ServiceContext) AuthMiddleware(c *gin.Context) {
 	log.Printf("INFO: jwt is valid; authorization successful")
 	c.Set("jwt", tokenStr)
 	c.Set("claims", v4Claims)
-	log.Printf("got bearer token: [%s]: %+v", tokenStr, v4Claims)
+	log.Printf("INFO: authorized %s (role %s)", v4Claims.UserID, v4Claims.Role)
 	c.Next()
 }
 
@@ -104,7 +104,8 @@ func getBearerToken(authorization string) (string, error) {
 
 	// must have two components, the first of which is "Bearer", and the second a non-empty token
 	if len(components) != 2 || components[0] != "Bearer" || components[1] == "" {
-		return "", fmt.Errorf("Invalid Authorization header: [%s]", authorization)
+		// never include the header itself: it may hold a working token
+		return "", fmt.Errorf("invalid Authorization header")
 	}
 
 	return components[1], nil

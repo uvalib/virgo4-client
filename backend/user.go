@@ -224,10 +224,10 @@ func (svc *ServiceContext) resetPassword(c *gin.Context) {
 		}
 		parseErr := json.Unmarshal([]byte(ilsErr.Message), &resetFailResp)
 		if parseErr != nil {
-			log.Printf("ERROR: reset password failed with %s, but parse failed: %s", ilsErr.Message, parseErr.Error())
+			log.Printf("ERROR: reset password failed, and its response could not be parsed: %s", parseErr.Error())
 			c.String(http.StatusInternalServerError, parseErr.Error())
 		} else {
-			log.Printf("ERROR: reset password failed with [%s] and a new session token [%s]", resetFailResp.ErrorMessage, resetFailResp.SessionToken)
+			log.Printf("ERROR: reset password failed with [%s]", resetFailResp.ErrorMessage)
 			c.JSON(http.StatusBadRequest, resetFailResp)
 		}
 		return
